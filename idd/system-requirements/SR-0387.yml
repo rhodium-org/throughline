@@ -1,0 +1,40 @@
+uid: SR-0387
+type: system_requirement
+status: proposed
+title: A path a url source declares resolves in the tree it was fetched from
+text: Where a source fetched by url declares a source of its own by path, the Tool
+  shall resolve that path in the same fetched tree, at the same url and ref, as the
+  subdir the path names relative to the declaring source's subdir. Only a path that
+  leaves the fetched tree shall be refused, naming the source that declares it and
+  saying that it must be pinned by url and ref. A sparse cache of an edition shall
+  be widened to hold every subdir composed from it, never narrowed to one, so graphs
+  composed from one edition do not evict each other.
+rationale: 'Two graphs kept side by side in one repository, one composing the other
+  by path, could not be composed from outside as a pair: fetched by url, the path
+  was refused because it resolved against nothing in the cache. The sibling is in
+  the tree already fetched, at the edition the consumer pinned, so resolving it there
+  is the same pin, not a second one. Rejected: requiring the declaring graph to pin
+  its sibling by url and ref to its own repository, which can only name a commit
+  before the one that records it, so the pair is never one edition. Rejected: walking
+  the cache directory as a path, which would name the sibling by a cache location
+  and bypass the resolver a host supplies (SR-0232). Who pays: nobody new. A path
+  that was refused now resolves; one that leaves the fetched tree is refused as before;
+  a widened sparse cache downloads the sibling''s files as well.'
+normative: true
+links:
+- target: UR-0037
+  type: implements
+  stamp: sha256:e0f8d104325a950c3ac9b96d33840991fd5f9163a36e84f9c11a0abef6c2ca22
+- target: SR-0230
+  type: refines
+  stamp: sha256:234566ea442fb618389c8f1b9164ede2416f5f58cd0cf943dddb695bb1fbe251
+- target: SR-0238
+  type: relates
+  stamp: sha256:6bab2d71bf4c1fb28c6bb04490007a10679535bd229df4c38cf8d69c4f4ec71a
+- target: SR-0232
+  type: relates
+  stamp: sha256:a7f322c01329dd8ae1d0c5ce84455df7f79cc96ca836ac06d7ea7e46b6dee516
+attrs:
+  origin: ai
+  priority: should
+  verification: test
