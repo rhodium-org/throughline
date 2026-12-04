@@ -335,8 +335,9 @@ def _git(*args: str, cwd: Path) -> None:
 
 
 def test_fetched_source_with_a_path_dependency_explains_itself(tmp_path, capsys):
-    # A source published by url cannot carry a `path` dependency: relative to the
-    # cache it points nowhere. This will now happen more often, so the failure
+    # A source published by url may carry a `path` dependency only within the
+    # tree it was fetched from (SR-0387). This one leaves it: `../asvs` from the
+    # repository root names nothing that was fetched or pinned, so the failure
     # must say what is wrong and what a publishable source has to do instead.
     origin = tmp_path / "origin"
     _write(origin, _project("house", cites=["asvs:SR-0001"],

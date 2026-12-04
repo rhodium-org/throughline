@@ -241,34 +241,46 @@ SPARSE_MARKER = ".tl-sparse"
 
 
 def _sparse_patterns(root: Path, subdir: str) -> list[str]:
-    """The sparse-checkout patterns a source needs (SR-0238): its subdir, and the
-    document paths its throughline.toml declares under [docs], relative to the
-    subdir and kept within the tree. Read with tomllib: the Tool's own reader
-    of the file is `load_project`, which needs the registers this clone has not
-    fetched yet."""
+    """The sparse-checkout patterns a source needs (SR-0238): its subdir, the
+    document paths its throughline.toml declares under [docs], and the directory
+    of every source it declares by path (SR-0387), each relative to the subdir and
+    kept within the tree. Read with tomllib: the Tool's own reader of the file is
+    `load_project`, which needs the registers this clone has not fetched yet."""
     import posixpath
     import tomllib
     patterns = [f"/{subdir.strip('/')}/"]
     config = root / subdir / "throughline.toml"
     if config.is_file():
         try:
-            paths = (tomllib.loads(config.read_text(encoding="utf-8")).get("docs") or {}).get("paths") or []
+            data = tomllib.loads(config.read_text(encoding="utf-8"))
         except (tomllib.TOMLDecodeError, UnicodeDecodeError, OSError):
-            paths = []                    # refused by name when the source is loaded
-        for doc in paths:
-            if not isinstance(doc, str) or not doc.strip():
+            data = {}                     # refused by name when the source is loaded
+        paths = (data.get("docs") or {}).get("paths") or []
+        sources = data.get("sources") or []
+        siblings = [posixpath.join(s.get("path") or "", s.get("subdir") or "")
+                    for s in sources if isinstance(s, dict)
+                    and isinstance(s.get("path"), str)
+                    and isinstance(s.get("subdir") or "", str)]
+        for rel, directory in [(doc, False) for doc in paths] + [(p, True) for p in siblings]:
+            if not isinstance(rel, str) or not rel.strip():
                 continue
-            joined = posixpath.normpath(posixpath.join(subdir.strip("/"), doc.strip()))
-            if joined.startswith("..") or joined.startswith("/"):
+            joined = posixpath.normpath(posixpath.join(subdir.strip("/"), rel.strip()))
+            if joined.startswith("..") or joined.startswith("/") or joined == ".":
                 continue
-            patterns.append(f"/{joined}")
+            patterns.append(f"/{joined}/" if directory else f"/{joined}")
     return patterns
 
 
-def _sparse_clone(url: str, ref: str, tmp: Path, subdir: str) -> str | None:
+def _sparse_clone(url: str, ref: str, tmp: Path, subdir: str,
+                  keep: tuple[str, ...] = ()) -> str | None:
     """A blobless clone at depth one checked out sparsely (SR-0238). Returns None
     when it worked, else git's own words for the step that refused, so the caller
     can fall back to a whole clone and say why.
+
+    ``keep`` is what an earlier sparse fetch of the same edition held: a refetch
+    widens the edition, never narrows it, so graphs composed from one edition do
+    not evict each other (SR-0387). The patterns then follow each held graph's
+    own path sources until nothing new is named.
 
     The sparse patterns are written to the repository's own sparse-checkout file
     and applied with read-tree, the form every git since 1.7 understands; the
@@ -289,16 +301,29 @@ def _sparse_clone(url: str, ref: str, tmp: Path, subdir: str) -> str | None:
                 return r.stderr.strip() or f"git {args[0]} failed"
         return None
 
-    why = apply([f"/{subdir.strip('/')}/"])
-    if why is not None:
-        return why
-    patterns = _sparse_patterns(tmp, subdir)
-    if len(patterns) > 1:
+    patterns = list(dict.fromkeys([f"/{subdir.strip('/')}/", *keep]))
+    while True:
         why = apply(patterns)
         if why is not None:
             return why
+        wider = list(patterns)
+        for held in patterns:
+            if held.endswith("/"):
+                wider += _sparse_patterns(tmp, held.strip("/"))
+        wider = list(dict.fromkeys(wider))
+        if wider == patterns:
+            break
+        patterns = wider
     (tmp / SPARSE_MARKER).write_text("\n".join(patterns) + "\n", encoding="utf-8")
     return None
+
+
+def _sparse_held(dest: Path) -> tuple[str, ...]:
+    """The patterns a sparse edition in the cache holds; empty for a whole clone."""
+    marker = dest / SPARSE_MARKER
+    if not marker.is_file():
+        return ()
+    return tuple(marker.read_text(encoding="utf-8").split())
 
 
 def _sparse_covers(dest: Path, subdir: str | None) -> bool:
@@ -311,14 +336,15 @@ def _sparse_covers(dest: Path, subdir: str | None) -> bool:
     return subdir is not None and f"/{subdir.strip('/')}/" in held
 
 
-def _fetch(url: str, ref: str, dest: Path, *, subdir: str | None = None) -> None:
+def _fetch(url: str, ref: str, dest: Path, *, subdir: str | None = None,
+           keep: tuple[str, ...] = ()) -> None:
     dest.parent.mkdir(parents=True, exist_ok=True)
     tmp = Path(tempfile.mkdtemp(prefix=".fetch-", dir=dest.parent))
     try:
         # A source with a subdir needs that directory and the documents it
         # declares, not the repository around them (SR-0238).
         if subdir:
-            why = _sparse_clone(url, ref, tmp, subdir)
+            why = _sparse_clone(url, ref, tmp, subdir, keep)
             if why is None:
                 _publish(tmp, dest)
                 return
@@ -445,7 +471,8 @@ def _revalidate(source: Source, dest: Path, *, offline: bool) -> None:
         return
     _announce(f"source '{source.namespace}' ref {source.ref} moved "
               f"{head[:9] or 'unknown'} -> {current[:9]} — refetching")
-    _fetch(source.url, source.ref, dest, subdir=source.subdir)
+    _fetch(source.url, source.ref, dest, subdir=source.subdir,
+           keep=_sparse_held(dest))
     _announce(f"resolved source '{source.namespace}'")
 
 
@@ -505,7 +532,8 @@ def resolve_source(source: Source, consumer_root: Path, *,
                 f"cache of {source.url}@{source.ref} and {OFFLINE_ENV} forbids fetching it.")
         _announce(f"source '{source.namespace}' needs more of {source.url}@{source.ref} "
                   "than the cache holds — refetching")
-        _fetch(source.url, source.ref, dest, subdir=source.subdir)
+        _fetch(source.url, source.ref, dest, subdir=source.subdir,
+               keep=_sparse_held(dest))
         _announce(f"resolved source '{source.namespace}'")
     elif dest.is_dir() and (dest / ".git").exists():
         _revalidate(source, dest, offline=offline)

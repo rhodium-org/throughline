@@ -61,6 +61,31 @@ def _chain(via: tuple[str, ...]) -> str:
     return " › ".join(via)
 
 
+def _within_fetched_tree(d: Source, ns: str, carrier: Source,
+                         via: tuple[str, ...]) -> Source:
+    """A ``path`` source declared by a source fetched by url, as the url source it
+    is: the same url and ref, at the subdir the path names from the declaring
+    source's own subdir (SR-0387). Two graphs kept side by side in one repository
+    are then one edition, composed as a pair. Derived rather than read from the
+    cache directory, so the sibling is resolved by the same resolver, cache and
+    memo as any url source and is named by where it was fetched from.
+
+    Only a path that leaves the fetched tree is refused: nothing outside it was
+    fetched, and nothing outside it is pinned by the ref."""
+    import posixpath
+    joined = posixpath.normpath(posixpath.join(
+        carrier.subdir or "", d.path or "", d.subdir or ""))
+    if joined == ".." or joined.startswith(("../", "/")) or Path(d.path).is_absolute():
+        raise ResolverError(
+            f"source '{d.namespace}' is declared by '{ns}' with a path "
+            f"({d.path}) that leaves the tree '{ns}' was fetched from "
+            f"({carrier.url}@{carrier.ref}) — a source outside that tree must be "
+            f"pinned by url + ref (reached via {_chain(via)})")
+    return Source(namespace=d.namespace, url=carrier.url, ref=carrier.ref,
+                  subdir=None if joined == "." else joined, alias=d.alias,
+                  schema=d.schema)
+
+
 def _origin(where: str, via: tuple[str, ...]) -> str:
     """Where a binding came from (throughline-compose SR-0015): its location and the
     chain of declared sources that carried it in, or the consumer's own
@@ -171,12 +196,7 @@ class Resolution:
         view = self.labels[ns]
         for d in parse_sources(rs.project, withdrawn="ignore"):
             if d.path is not None and carrier.is_remote:
-                raise ResolverError(
-                    f"source '{d.namespace}' is declared by '{ns}' with a path "
-                    f"({d.path}), but '{ns}' was fetched by url "
-                    f"({carrier.url}@{carrier.ref}) and a path resolves nowhere from "
-                    f"the cache — a source published by url must pin its own sources "
-                    f"by url + ref (reached via {_chain(via)})")
+                d = _within_fetched_tree(d, ns, carrier, via)
             resolved = self._resolve(d, src_root, via)
             union_name = rename(d.namespace)
             holder = self._holder.get(resolved.fingerprint)
