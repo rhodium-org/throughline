@@ -21,28 +21,28 @@ jobs:
         python-version: ["3.12"]
         include:
           - os: ubuntu-latest
-            runner: blacksmith-4vcpu-ubuntu-2404
+            runner: ubuntu-latest
           - os: windows-latest
             runner: windows-latest
           - os: macos-latest
-            runner: blacksmith-6vcpu-macos-latest
+            runner: macos-latest
           # Prove the supported floor (README/CONTRIBUTING say Python >= 3.11).
           - os: ubuntu-latest
-            runner: blacksmith-4vcpu-ubuntu-2404
+            runner: ubuntu-latest
             python-version: "3.11"
           # And every newer Python minor release (SR-0370): an OS that upgrades its
           # Python under an install should find tl already tested there.
           - os: ubuntu-latest
-            runner: blacksmith-4vcpu-ubuntu-2404
+            runner: ubuntu-latest
             python-version: "3.13"
           - os: ubuntu-latest
-            runner: blacksmith-4vcpu-ubuntu-2404
+            runner: ubuntu-latest
             python-version: "3.14"
           - os: windows-latest
             runner: windows-latest
             python-version: "3.14"
           - os: macos-latest
-            runner: blacksmith-6vcpu-macos-latest
+            runner: macos-latest
             python-version: "3.14"
     steps:
       - uses: actions/checkout@v7
@@ -68,7 +68,7 @@ jobs:
         run: tl -C idd docs --check
 
   docker:
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
 
