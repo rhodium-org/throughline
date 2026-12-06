@@ -18,9 +18,10 @@ from .signed_links import describe_drift, link_drift, recorded_links
 from .filters import FilterError, safe_eval
 from .graph import Index
 from .schema import kind_accepts
-from .grounding import AMBIGUOUS_ATTR, ambiguity_report, grounding_gap, is_flagged_ambiguous, is_unserved
+from .grounding import (AMBIGUOUS_ATTR, ambiguity_report, grounding_gap, is_flagged_ambiguous,
+                        is_unserved, signed_status_unset)
 from .signatures import (
-    CONTENT, STAMP, W_BY, W_OF, W_REASON, counts, describe, files_moved, relevant,
+    CONTENT, STAMP, W_BY, W_OF, W_REASON, counts, describe, files_moved, names, relevant,
     requirement_met, retired, signatures, signs_deletion, stale_entries, standing,
 )
 from .gql import evaluate as gql_evaluate
@@ -65,6 +66,7 @@ _DEFAULT_SEVERITY = {
     "no-status-roles": WARNING, "suspect-unreachable": WARNING,
     "suspect-link": WARNING, "unreviewed": WARNING, "unratified": WARNING,
     "ratified-stale": WARNING, "ratified-content-mismatch": ERROR,
+    "signed-not-ratified": WARNING,
     "awaiting-signatures": WARNING, "awaiting-acceptance": WARNING,
     "ambiguous": WARNING, "coverage": WARNING, "vague-word": WARNING,
     "unpublished": WARNING, "normative-mismatch": WARNING,
@@ -452,6 +454,17 @@ def validate(project, strict: bool = False,
                 add("awaiting-signatures", item.uid, f,
                     f"{where.describe()} — the signatures are recorded, but the "
                     "item does not yet count as ratified")
+
+        # tl: implements SR-0387
+        # Signed, and the signature still holds, but the status never moved — what
+        # a merge leaves when it keeps the signature list and takes the other
+        # side's status. A gate keyed on the status reads it as unsigned.
+        if signed_status_unset(schema, item):
+            ratified = schema.status_role("ratified")
+            add("signed-not-ratified", item.uid, f,
+                f"signed by {names(item)} over its current content, but its status "
+                f"is '{item.status}', not '{ratified}' — `tl ratify {item.uid} --by "
+                "<who>` signs it again and settles the status")
 
         # The flag is the type's (SR-0201), so an item disagreeing with what its
         # type declares was written before the type declared it, or by hand.
