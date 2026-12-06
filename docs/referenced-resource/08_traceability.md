@@ -57,7 +57,7 @@ away, and the whole graph is validated by `tl check --strict`.
 | UR-0043 | A graph that follows a standard is started with one command | SR-0283 |
 | UR-0044 | A standard declares its followers' shape as items, and tl check can check followers against it | SR-0285, SR-0286, SR-0287, SR-0288, SR-0289, SR-0290, SR-0291, SR-0292, SR-0293, SR-0294, SR-0295, SR-0296, SR-0299, SR-0320, SR-0321 |
 | UR-0045 | Migrate every graph beneath a path | SR-0300, SR-0301, SR-0302, SR-0303, SR-0304, SR-0316, SR-0350, SR-0368 |
-| UR-0046 | Proposed until a person signs it | SR-0305, SR-0306, SR-0307, SR-0308, SR-0309, SR-0310, SR-0311, SR-0312, SR-0313, SR-0314, SR-0315, SR-0317, SR-0318, SR-0319 |
+| UR-0046 | Proposed until a person signs it | SR-0305, SR-0306, SR-0307, SR-0308, SR-0309, SR-0310, SR-0311, SR-0312, SR-0313, SR-0314, SR-0315, SR-0317, SR-0318, SR-0319, SR-0387 |
 | UR-0047 | A standard's guidance for AI agents arrives with every graph that follows it | SR-0322, SR-0323 |
 | UR-0048 | A release is shown to leave existing graphs as they were, or to say what it changes | SR-0334 |
 | UR-0049 | Agreed and built are recorded apart, each with when | SR-0377, SR-0378, SR-0379, SR-0382, SR-0383, SR-0385, SR-0386 |

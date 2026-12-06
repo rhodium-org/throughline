@@ -127,6 +127,27 @@ def transition_refusal(schema, item: Item, to: str) -> str | None:
     return None
 
 
+# tl: implements SR-0387
+def signed_status_unset(schema, item: Item) -> bool:
+    """Whether ``item`` holds signatures that meet what its kind requires and still
+    match it, yet stands short of the ratified status that ratify would have moved
+    it to (SR-0387) — the state a merge leaves when it keeps the signature list but
+    takes the other side's status. Suspect is excepted: that move was made on
+    purpose, by a withdrawal upstream (SR-0175)."""
+    if item.is_deleted or not schema.ratify_moves_status:
+        return False
+    roles = schema.status_roles or {}
+    target = roles.get("ratified")
+    if (not target or item.status == target or item.status == roles.get("suspect")
+            or is_draft(item, schema)):
+        return False
+    if item.status in schema.dead_statuses():
+        return False
+    return (bool(signatures(item)) and requirement_met(item, schema)
+            and not stale_entries(item, schema)
+            and transition_refusal(schema, item, target) is None)
+
+
 def set_status(schema, item: Item, to: str, *, deleting: bool = False,
                by: str | None = None, at: str | None = None) -> None:
     """The single choke point for a status change (SR-0130). Every operation
@@ -434,7 +455,9 @@ def ratification_obstacle(schema, idx: Index, item: Item, *,
     # (SR-0196); whether it is allowed rests on the record being unpublished,
     # which only :func:`ratify` can establish, so the refusal is lifted here and
     # reimposed there.
-    if not replacing and not suspect:
+    # A signature whose status never moved accepts the status (SR-0387): signing
+    # again is the one command that settles it, so it is not refused.
+    if not replacing and not suspect and not signed_status_unset(schema, item):
         if by or by_id:
             own = entry_of(item, by=by, by_id=by_id)
             if own is not None:

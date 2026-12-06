@@ -8,7 +8,7 @@ version control; a `check` command validates the whole graph and gates CI.
 
 **Dogfooded:** throughline's own spec is itself a throughline project —
 <!-- tl:count type == 'system_requirement' -->
-333
+334
 <!-- tl:end --> system requirements,
 <!-- tl:count type == 'user_requirement' -->
 49
@@ -231,6 +231,7 @@ Upward and downward coverage are independent and both matter:
 | `unpublished` | a normative item is referenced by no published document (inert until `[docs] paths` are set) |
 | `normative-mismatch` | an item's `normative` flag disagrees with what its type declares (`tl migrate` repairs it) |
 | `ratified-content-mismatch` | the content recorded on a ratification record does not reproduce its stamp |
+| `signed-not-ratified` | an item's signatures meet its kind and still match it, but its status never moved to ratified (as a merge can leave it); `tl ratify` settles it |
 
 Every rule's severity is configurable per project under `[rules]`; `--strict`
 promotes every warning to an error for CI.
