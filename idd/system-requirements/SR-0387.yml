@@ -1,0 +1,39 @@
+uid: SR-0387
+type: system_requirement
+status: proposed
+title: check reports a signed item whose status never moved
+text: Where ratification moves the status (SR-0172), check shall report a named finding,
+  signed-not-ratified, for any live item whose current signatures meet what its kind
+  requires and still match its content, while it stands in a status other than ratified
+  from which the ratified status can be reached, suspect excepted. The finding shall
+  name tl ratify as the repair, and tl ratify shall accept such an item from the
+  named person instead of refusing it as already ratified, recording a fresh signature
+  and moving the status. The finding shall be suppressible as any rule is.
+rationale: 'A merge that conflicts on an item''s status beside a change to its title
+  can keep the signature list, which merged cleanly, and take the proposing branch''s
+  status: proposed. That happened to printable-card-designer TEST-0011 on 2026-12-06.
+  The item then holds a valid signature in the proposed status: the pull request
+  gate reads it as unsigned, tl ratify and the table refuse it as already signed,
+  and check said nothing, so no command named a way out and the operator had to withdraw
+  and sign again. Rejected, check setting the status itself: only a person''s tl
+  ratify moves an item to ratified (SR-0149). Rejected, an error by default: the
+  unratified finding it sits beside is a warning that --strict raises, and a graph
+  that never met this state sees no change. Who pays: nobody new; the finding appears
+  only on a graph already in this state.'
+normative: true
+links:
+- target: UR-0046
+  type: implements
+  stamp: sha256:ee7dcd0c0e417b895c8f8a1e48ab7c7398cc33d3bbc070bf2236bc50bdf411d9
+- target: SR-0148
+  type: relates
+- target: SR-0172
+  type: relates
+- target: SR-0260
+  type: relates
+- target: SR-0149
+  type: relates
+attrs:
+  priority: must
+  verification: test
+  origin: ai
