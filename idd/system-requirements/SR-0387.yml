@@ -1,6 +1,6 @@
 uid: SR-0387
 type: system_requirement
-status: proposed
+status: ratified
 title: check reports a signed item whose status never moved
 text: Where ratification moves the status (SR-0172), check shall report a named finding,
   signed-not-ratified, for any live item whose current signatures meet what its kind
@@ -37,3 +37,22 @@ attrs:
   priority: must
   verification: test
   origin: ai
+ratifications:
+- by: Henry Grech-Cini
+  id: github:rhodium289
+  at: '2026-12-06T21:11:28Z'
+  fingerprint: sha256:824bcb93a795864ce395c3afa0fcc6056c4b567a1a32cb2e92ea7fc94b093462
+  content:
+    type: system_requirement
+    text: Where ratification moves the status (SR-0172), check shall report a named
+      finding, signed-not-ratified, for any live item whose current signatures meet
+      what its kind requires and still match its content, while it stands in a status
+      other than ratified from which the ratified status can be reached, suspect
+      excepted. The finding shall name tl ratify as the repair, and tl ratify shall
+      accept such an item from the named person instead of refusing it as already
+      ratified, recording a fresh signature and moving the status. The finding shall
+      be suppressible as any rule is.
+    normative: true
+    derived: false
+    attrs:
+      priority: must
