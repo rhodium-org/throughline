@@ -193,6 +193,13 @@ class Item:
         return self._authored_uid or self.uid
 
     @property
+    def is_borrowed(self) -> bool:
+        """Whether this item was borrowed through a source and merged into a
+        composed union: it carries the UID it was authored under elsewhere
+        (SR-0154). A project's own items, composed or not, are never borrowed."""
+        return self._authored_uid is not None
+
+    @property
     def is_deleted(self) -> bool:
         """Whether this item is a tombstone: it holds the status its project binds
         to the tombstone role (SR-0325)."""
