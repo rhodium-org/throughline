@@ -64,6 +64,21 @@ def reaches_root(idx: Index, schema, uid: str, *, also=None) -> bool:
                        through=lambda it: not is_dead(schema, it))
 
 
+def reaches_ground(idx: Index, schema, uid: str) -> bool:
+    """Whether ``uid`` is grounded as a signature asks it to be: its chain reaches
+    a root, or a live borrowed item, with no dead item on the way (SR-0347).
+
+    Over a graph alone this is :func:`reaches_root`, since nothing in it is
+    borrowed. Over a composed union a borrowed item ends the chain, because
+    whether it is itself grounded is the owning graph's finding, under a model
+    the consumer is not obliged to restate. The item says it is borrowed
+    (:attr:`~throughline.model.Item.is_borrowed`), so a caller holding only the
+    union's index — ``tl ratify`` over sources, the worklist an interface draws
+    — asks the very question ``tl check`` asks, and the two cannot disagree
+    about whether an item may be signed (SR-0388)."""
+    return reaches_root(idx, schema, uid, also=lambda it: it.is_borrowed)
+
+
 def grounding_gap(schema, idx: Index, item: Item) -> str | None:
     """Why ``item`` is not grounded, in the words the gate's `orphan` finding uses,
     or ``None`` when it is. A root is grounded by definition. Shared by the gate
@@ -321,7 +336,9 @@ def ratification_refusal(schema, idx: Index, item: Item) -> str | None:
         return None
     if is_flagged_ambiguous(item):
         return f"{item.uid} is flagged ambiguous and cannot be ratified until clarified"
-    if not schema.is_root(item) and not reaches_root(idx, schema, item.uid):
+    # Over a composed union a chain may end at a borrowed item, as it does for the
+    # gate (SR-0347, SR-0388); over a graph alone nothing is borrowed.
+    if not schema.is_root(item) and not reaches_ground(idx, schema, item.uid):
         return f"{item.uid} is not grounded to a root and cannot be ratified"
     return None
 

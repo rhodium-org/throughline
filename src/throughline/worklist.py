@@ -20,7 +20,7 @@ from .grounding import (
     agree_to,
     is_flagged_ambiguous,
     ratification_obstacle,
-    reaches_root,
+    reaches_ground,
 )
 from .signatures import (
     counts, is_draft, relevant, requirement_met, retired, stale_entries, standing,
@@ -126,7 +126,9 @@ def entry_for(project, item, *, index: Index | None = None,
     dead = retired(item, schema) or (item.status in schema.dead_statuses()
                                      and not item.is_deleted)
     ambiguous = is_flagged_ambiguous(item)
-    grounded = schema.is_root(item) or reaches_root(idx, schema, item.uid)
+    # The gate's question and ratify's (SR-0388): over a composed union a chain
+    # may end at a borrowed item.
+    grounded = schema.is_root(item) or reaches_ground(idx, schema, item.uid)
     ratified = is_ratified(schema, item)
     stale = signature_is_stale(schema, item)
     draft = is_draft(item, schema)

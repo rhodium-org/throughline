@@ -45,7 +45,7 @@ from __future__ import annotations
 # read rather than accept it and leave it silently never firing — which is the very
 # failure SR-0035 exists to close. Imported rather than restated so the two cannot
 # drift.
-from .grounding import reaches_root
+from .grounding import reaches_ground
 from .validate import _DEFAULT_SEVERITY as _CORE_RULES
 
 # Rules whose remedy lies at the seam or in the union itself, and which therefore
@@ -136,10 +136,10 @@ def is_borrowed(union, uid: str) -> bool:
 def grounded_at_seam(union, schema, index, uid: str) -> bool:
     """Whether a local item is grounded as a consumer is held to it: its chain
     reaches a root, or a borrowed item, with no dead item on the way (SR-0347).
-    The one question behind the rescued ``orphan`` and the summary's figure, so
-    the two cannot disagree."""
-    return reaches_root(index, schema, uid,
-                        also=lambda it: is_borrowed(union, it.uid))
+    The one question behind the rescued ``orphan`` and the summary's figure, and
+    the one ``tl ratify`` and the worklist ask (SR-0388), so none can disagree.
+    ``union`` is kept for callers; the items say for themselves which are borrowed."""
+    return reaches_ground(index, schema, uid)
 
 
 def apply_seam(findings, union, schema, index, extra_rules=frozenset()):

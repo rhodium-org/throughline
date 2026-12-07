@@ -1,0 +1,50 @@
+uid: SR-0388
+type: system_requirement
+status: ratified
+title: Ratify and the worklist ground an item as the composed check does
+text: 'In a project that declares sources, tl ratify and the worklist an interface
+  draws shall judge whether an item is grounded by the rule tl check applies over
+  the union (SR-0347): a chain that reaches a live borrowed item counts as grounded,
+  and one that passes through a dead item does not. An item the composed check grounds
+  shall be offered for signature and signed; one it reports as an orphan shall be
+  refused.'
+rationale: 'The composed check ends a local chain at a live borrowed item, but ratify
+  and the worklist asked reaches_root alone over the same union index. Where the
+  source''s chain ends at a type the consumer does not hold a root, the gate passed
+  an item that tl ratify refused and every review interface (throughline-ratify,
+  table.iddn.uk) drew as ungrounded: groupsCraft''s implementation graph over its
+  groupware graph. Chosen: the item says it is borrowed, so every caller holding
+  only the union''s index asks the gate''s question unchanged. Rejected: an extra
+  parameter on ratify and entry_for, which each caller would have to remember. Who
+  pays: nobody; a graph with no sources is judged as before.'
+normative: true
+links:
+- target: UR-0004
+  type: implements
+  stamp: sha256:8127d87c75bef2180ebf1a9a582f3ba89815c9b9c135b372230287f1a5a9f19d
+- target: SR-0347
+  type: refines
+- target: SR-0151
+  type: relates
+- target: SR-0229
+  type: relates
+attrs:
+  priority: must
+  verification: test
+  origin: ai
+ratifications:
+- by: Henry Grech-Cini
+  at: '2026-12-07T22:19:06Z'
+  fingerprint: sha256:83097fc52d285e55114d6faa4f8b3ce4c965bcb50cdef37519bd1060c3836dae
+  content:
+    type: system_requirement
+    text: 'In a project that declares sources, tl ratify and the worklist an interface
+      draws shall judge whether an item is grounded by the rule tl check applies
+      over the union (SR-0347): a chain that reaches a live borrowed item counts
+      as grounded, and one that passes through a dead item does not. An item the
+      composed check grounds shall be offered for signature and signed; one it reports
+      as an orphan shall be refused.'
+    normative: true
+    derived: false
+    attrs:
+      priority: must
