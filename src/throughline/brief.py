@@ -373,7 +373,8 @@ _CTX_FORMAT = (
 # parser's, so a capability the tool gains is described without anyone remembering
 # to describe it, and _ctx_commands_uncovered() fails the build if one slips past.
 _CTX_COMMAND_USAGE = {
-    "new": "tl new <PREFIX> --type <T> [--title …] [--text …] --ground <PARENT_UID>",
+    "new": "tl new <PREFIX> --type <T> [--title …] [--text …] --ground <PARENT_UID> "
+           "[--link <TARGET> <TYPE>]",                              # SR-0389
     "amend": "tl amend <UID> [--title …] [--text …] [--rationale …] [--attr K=V] "
              "[--unset K]",
     "link": "tl link <SRC> <DST> --type <kind>",

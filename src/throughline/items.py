@@ -490,11 +490,27 @@ def keyed_item(project, key: str) -> Item | None:
                  if it.key == key and not it.is_deleted), None)
 
 
+def birth_links(ground=(), ground_type: str = "derives_from",
+                links=()) -> list[tuple[str, str]]:
+    """The ``(target, type)`` links `tl new` makes: each ``--ground`` target under
+    ``ground_type``, then each ``--link TARGET TYPE`` pair (SR-0389), in the order
+    given. The same link named twice is refused, as `tl link` refuses a parallel
+    duplicate (SR-0034)."""
+    wanted = [(t, ground_type) for t in ground] + [(t, lt) for t, lt in links]
+    seen = set()
+    for pair in wanted:
+        if pair in seen:
+            raise GroundingError(f"the link --{pair[1]}--> {pair[0]} is named "
+                                 "twice — name each link once")
+        seen.add(pair)
+    return wanted
+
+
 def new_item(project, prefix: str, *, item_type: str, uid: str | None = None,
              title: str = "", text: str = "", status: str | None = None,
              origin: str | None = None, attrs: dict | None = None,
              ground=(), ground_type: str = "derives_from",
-             key: str | None = None) -> Item:
+             links=(), key: str | None = None) -> Item:
     """Create an item in ``prefix``'s register, grounded at birth (SR-0005, SR-0073).
 
     The UID is allocated from the register unless one is given, in which case it
@@ -502,6 +518,11 @@ def new_item(project, prefix: str, *, item_type: str, uid: str | None = None,
     including for a root type, which may legitimately carry one: an explicitly
     requested link is authoring intent and is never silently dropped (SR-0091). A
     target that does not exist is a refusal, not a link to nothing.
+
+    ``links`` are further ``(target, type)`` pairs, from `tl new --link` (SR-0389),
+    so a link or type declaration is created complete by one command. They and the
+    ``ground`` links are made in the one write, each checked as a ``--ground`` link
+    is (SR-0331) and stamped (SR-0343); any refusal writes nothing.
 
     The item is returned for the caller to write, along with its register, which is
     where `tl new` also asks a human for a parent when none was named.
@@ -531,18 +552,23 @@ def new_item(project, prefix: str, *, item_type: str, uid: str | None = None,
             raise GroundingError(taken)
     else:
         uid = next_uid(reg)
-    if ground:
-        refuse_undeclared_link_type(project.schema, ground_type)
-    item = birth_item(project.schema, reg, uid, item_type=item_type, title=title,
-                      text=text, status=status, origin=origin, attrs=attrs)
-    for target in ground:
+    ground = list(ground)
+    wanted = birth_links(ground, ground_type, links)
+    parents = {}
+    for i, (target, link_type) in enumerate(wanted):
+        refuse_undeclared_link_type(project.schema, link_type)
         parent = project.get(target)
         if parent is None:
-            raise GroundingError(f"grounding target {target} does not exist")
-        # Stamped at birth, as `tl link --stamp` stamps one (SR-0343): an
-        # unstamped link never notices its parent changing.
-        item.links.append(Link(target=target, type=ground_type,
-                               stamp=fingerprint(parent, project.schema)))
+            noun = "grounding target" if i < len(ground) else "link target"
+            raise GroundingError(f"{noun} {target} does not exist")
+        parents[target] = parent
+    item = birth_item(project.schema, reg, uid, item_type=item_type, title=title,
+                      text=text, status=status, origin=origin, attrs=attrs)
+    for target, link_type in wanted:
+        # Stamped at birth, as `tl link --stamp` stamps one (SR-0343, SR-0389):
+        # an unstamped link never notices its parent changing.
+        item.links.append(Link(target=target, type=link_type,
+                               stamp=fingerprint(parents[target], project.schema)))
     item.key = key
     reg.items[uid] = item
     return item
