@@ -1,6 +1,6 @@
 uid: SR-0390
 type: system_requirement
-status: proposed
+status: rejected
 title: One incomplete declaration does not stop the others loading
 text: When one link or type declaration in a project is incomplete or invalid, the
   Tool shall report it as an error on that item and still load every other declaration,
@@ -18,3 +18,5 @@ attrs:
   priority: must
   verification: test
   origin: ai
+  invalidated_reason: A person running other commands might not notice that one declaration
+    was skipped. That moves away from tl's "fail fast" stance.

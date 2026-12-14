@@ -1,6 +1,6 @@
 uid: SR-0389
 type: system_requirement
-status: proposed
+status: ratified
 title: tl new makes every typed link an item needs
 text: tl new shall accept a repeatable option that names a link's target and its
   type, as two values, so a target with a namespace such as meta:LT-0001 is read
@@ -19,3 +19,18 @@ attrs:
   origin: ai
   priority: should
   verification: test
+ratifications:
+- by: Henry Grech-Cini
+  at: '2026-12-14T07:11:14Z'
+  fingerprint: sha256:d4b9b877cabfb16ccf9495fc49c9fb876954bf20cf10cde8b351db79f5bbd6fb
+  content:
+    type: system_requirement
+    text: tl new shall accept a repeatable option that names a link's target and
+      its type, as two values, so a target with a namespace such as meta:LT-0001
+      is read whole. The Tool shall create the item with every such link and every
+      --ground link in one write. Each link shall be checked and stamped as a --ground
+      link is. A link or type declaration can then be created complete by one command.
+    normative: true
+    derived: false
+    attrs:
+      priority: should
