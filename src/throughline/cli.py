@@ -3039,6 +3039,19 @@ def _composed_new(args) -> int:
     if not sources or not qualified:
         return cmd_new(args)  # nothing cross-source to resolve
 
+    # The same creation asked for again (SR-0280) is honoured here as in cmd_new:
+    # a namespaced --link target (SR-0389) must not drop the key silently.
+    key = getattr(args, "key", None)
+    if key is not None:
+        try:
+            check_key(key)
+        except ValueError as e:
+            return _err(str(e))
+        held = keyed_item(consumer, key)
+        if held is not None:
+            print(f"exists {held.uid} -> {held._path} (key {key}) — nothing created")
+            return OK
+
     res, union, rc = _resolve_union(consumer, sources, args.path)
     if rc is not None:
         return rc
@@ -3103,6 +3116,7 @@ def _composed_new(args) -> int:
     for (target, ltype), parent in zip(wanted, parents):
         item.links.append(Link(target=target, type=ltype,           # SR-0343
                                stamp=fingerprint(parent, consumer.schema)))
+    item.key = key
 
     reg.items[uid] = item
     path = write_item(item, reg)

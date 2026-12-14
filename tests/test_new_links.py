@@ -226,3 +226,18 @@ types = ["derives_from", "relates"]
     project = load_project(root)
     stamp = fingerprint(project.get("INT-0001"), project.schema)
     assert [ln["stamp"] for ln in data["links"]] == [stamp, stamp]
+
+
+def test_a_key_is_kept_when_a_link_target_is_namespaced(tmp_path, capsys):
+    """SR-0389, SR-0280: a namespaced --link target takes the composed path, which
+    records the key and, asked again under it, creates nothing."""
+    std = covered_standard(tmp_path)
+    key = "7f6c1b0e-4d1a-4c2b-9a51-2f3e8d6a1b0c"
+    args = ("new", "LINK", "--link", "REG-0003", "from", "--link", "meta:LT-0001",
+            "via", "--attr", "outside=true", "--key", key, "--no-interactive")
+    assert tl(std, *args) == 0
+    assert read(std, "links", "LINK-0003")["key"] == key
+    capsys.readouterr()
+    assert tl(std, *args) == 0
+    assert "exists LINK-0003" in capsys.readouterr().out
+    assert not (std / "links" / "LINK-0004.yml").exists()
