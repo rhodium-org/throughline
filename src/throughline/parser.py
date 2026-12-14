@@ -315,6 +315,11 @@ def build_parser(handlers=None) -> argparse.ArgumentParser:
                    help="parent to ground against at creation (repeatable)")
     s.add_argument("--ground-type", default=None,
                    help="grounding link type (default: derives_from)")
+    s.add_argument("--link", action="append", nargs=2, metavar=("TARGET", "TYPE"),
+                   help="make a link of TYPE to TARGET at creation, e.g. --link "
+                        "REG-0002 from --link meta:LT-0001 via (repeatable; made "
+                        "with every --ground link in one write, each checked and "
+                        "stamped as a --ground link is) (SR-0389)")
     s.add_argument("--no-interactive", action="store_true",
                    help="never prompt for a parent (for scripts/CI)")
     s.add_argument("--key", default=None, metavar="UUID4",

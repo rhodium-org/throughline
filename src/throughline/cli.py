@@ -91,6 +91,7 @@ from .items import (
     Amendment,
     amend_item,
     birth_item,
+    birth_links,
     check_key,
     coerce_attr,
     delete_item,
@@ -935,6 +936,9 @@ def cmd_new(args) -> int:
     # honoured, including for a root type (SR-0091).
     default_type = args.ground_type or "derives_from"
     named = list(args.ground or ())
+    # Every other link the item needs, by `--link TARGET TYPE` (SR-0389), made in
+    # the same write as the --ground links so a declaration is born complete.
+    extra = [tuple(pair) for pair in (getattr(args, "link", None) or ())]
     # The same creation asked for again (SR-0280): the item made under this key
     # is named, and nothing is created or written.
     key = getattr(args, "key", None)
@@ -951,12 +955,14 @@ def cmd_new(args) -> int:
         item = new_item(project, args.prefix, item_type=item_type, uid=args.uid,
                         title=args.title or "", text=args.text or "",
                         status=args.status, origin=args.origin, attrs=attrs,
-                        ground=named, ground_type=default_type, key=key)
+                        ground=named, ground_type=default_type, links=extra,
+                        key=key)
     except (ProjectError, GroundingError, SchemaError, UidError) as e:
         return _err(str(e))
     grounds = [(target, default_type) for target in named]
-    # No parent named: offer one for non-roots, where a terminal can be asked.
-    if not grounds and not args.no_interactive and not schema.is_root(item) \
+    # No link named: offer a parent for non-roots, where a terminal can be asked.
+    if not grounds and not extra and not args.no_interactive \
+            and not schema.is_root(item) \
             and sys.stdin.isatty() and sys.stdout.isatty():
         grounds = _prompt_grounding(project, schema, item, default_type)
         for target, ltype in grounds:
@@ -965,9 +971,17 @@ def cmd_new(args) -> int:
 
     path = write_item(item, project.register_of(item.uid))
     print(f"created {item.uid} -> {path}")
-    for target, ltype in grounds:
-        print(f"  grounded: {item.uid} --{ltype}--> {target}")
+    _say_birth_links(item.uid, grounds, extra)
     return OK
+
+
+def _say_birth_links(uid: str, grounds, extra) -> None:
+    """Name each link `tl new` made: a --ground link as grounded, a --link link
+    as linked (SR-0389)."""
+    for target, ltype in grounds:
+        print(f"  grounded: {uid} --{ltype}--> {target}")
+    for target, ltype in extra:
+        print(f"  linked: {uid} --{ltype}--> {target}")
 
 
 def cmd_link(args) -> int:
@@ -3017,9 +3031,26 @@ def _composed_new(args) -> int:
     if consumer is None:
         return sources
 
-    qualified_grounds = [t for t in (args.ground or []) if is_namespace_qualified(t)]
-    if not sources or not qualified_grounds:
+    # A --link target may name a borrowed item too (SR-0389), e.g. the
+    # `meta:LT-0001` a link declaration goes via.
+    qualified = [t for t in list(args.ground or [])
+                 + [pair[0] for pair in (getattr(args, "link", None) or [])]
+                 if is_namespace_qualified(t)]
+    if not sources or not qualified:
         return cmd_new(args)  # nothing cross-source to resolve
+
+    # The same creation asked for again (SR-0280) is honoured here as in cmd_new:
+    # a namespaced --link target (SR-0389) must not drop the key silently.
+    key = getattr(args, "key", None)
+    if key is not None:
+        try:
+            check_key(key)
+        except ValueError as e:
+            return _err(str(e))
+        held = keyed_item(consumer, key)
+        if held is not None:
+            print(f"exists {held.uid} -> {held._path} (key {key}) — nothing created")
+            return OK
 
     res, union, rc = _resolve_union(consumer, sources, args.path)
     if rc is not None:
@@ -3061,31 +3092,36 @@ def _composed_new(args) -> int:
 
     # Explicit grounding is always honoured and never silently dropped (SR-0091): a
     # local target must exist locally, a namespace-qualified one in the union.
+    # Every --link pair is made in the same write (SR-0389), checked (SR-0331)
+    # and stamped (SR-0343) as a --ground link is.
     default_type = args.ground_type or "derives_from"
-    grounds: list[tuple[str, str]] = []
-    if args.ground:
+    named = list(args.ground or [])
+    extra = [tuple(pair) for pair in (getattr(args, "link", None) or [])]
+    try:
+        wanted = birth_links(named, default_type, extra)
+    except GroundingError as e:
+        return _err(str(e))
+    parents = []
+    for i, (target, ltype) in enumerate(wanted):
         try:
-            refuse_undeclared_link_type(consumer.schema, default_type)
+            refuse_undeclared_link_type(consumer.schema, ltype)
         except GroundingError as e:
             return _err(str(e))
-    for target in args.ground:
-        exists = (union.project.get(union_uid(union, target)) is not None
-                  if is_namespace_qualified(target)
-                  else consumer.get(target) is not None)
-        if not exists:
-            return _err(f"grounding target {target} does not exist")
-        grounds.append((target, default_type))
-    for target, ltype in grounds:
         parent = (union.project.get(union_uid(union, target))
                   if is_namespace_qualified(target) else consumer.get(target))
+        if parent is None:
+            noun = "grounding target" if i < len(named) else "link target"
+            return _err(f"{noun} {target} does not exist")
+        parents.append(parent)
+    for (target, ltype), parent in zip(wanted, parents):
         item.links.append(Link(target=target, type=ltype,           # SR-0343
                                stamp=fingerprint(parent, consumer.schema)))
+    item.key = key
 
     reg.items[uid] = item
     path = write_item(item, reg)
     print(f"created {uid} -> {path}")
-    for target, ltype in grounds:
-        print(f"  grounded: {uid} --{ltype}--> {target}")
+    _say_birth_links(uid, [(t, default_type) for t in named], extra)
     return OK
 
 

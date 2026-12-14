@@ -8,7 +8,7 @@ version control; a `check` command validates the whole graph and gates CI.
 
 **Dogfooded:** throughline's own spec is itself a throughline project —
 <!-- tl:count type == 'system_requirement' -->
-335
+336
 <!-- tl:end --> system requirements,
 <!-- tl:count type == 'user_requirement' -->
 49
@@ -176,7 +176,7 @@ tl init [--name NAME]                         # scaffold a project
 tl init --from-schema <url|path> [--ref REF] [--namespace NS]  # a graph that follows a standard
 tl register new <PREFIX> <dir> --type T [--parent P]  # add a register holding T, which `tl new` gives items born there
 tl register type <PREFIX> <type>             # declare the item type a register holds (SR-0349)
-tl new <PREFIX> [--uid U] [--type T] [--ground UID] [--key UUID4]  # allocate + create (grounded at birth); a held key creates nothing
+tl new <PREFIX> [--uid U] [--type T] [--ground UID] [--link TARGET TYPE] [--key UUID4]  # allocate + create (grounded at birth; every --link made in the same write); a held key creates nothing
 tl link <SRC> <DST> --type <kind> [--stamp]   # add a typed link
 tl delete <UID> --reason "…"                  # propose a deletion: a tombstone a human ratifies (never erased)
 tl restore <UID>                              # decline a proposed deletion
@@ -310,6 +310,13 @@ the meta-standard this Tool implements, say everything a follower must hold:
 | `attribute` | an attribute: `name`, `required`, `required_when`, `absent_when`, `list` | `belongs_to` → one register, `has_type` → one type or value set |
 | `link` | the links between registers: `min`, `max`, `per_target_min`, `when`, `from_when`, `outside` | `from` → a register, `to` → registers (none when `outside`), `via` → a link type |
 | `link_type` | a link type: `name`, `grounds` | |
+
+Create a declaration complete, with every link it needs, in one command:
+`tl new LINK --link REG-0003 from --link REG-0002 to --link meta:LT-0001 via`.
+Each `--link` takes the target and the link type as two values, so a namespaced
+target is read whole, and every link is checked and stamped as a `--ground` link is
+(SR-0389). A declaration missing a link is a faulty declaration, and while a
+graph holds one, tl loads none of its declarations.
 
 A link declaration with `outside: true` names no register it runs to: its links run
 to items of any register in a graph the follower composes and does not take its schema

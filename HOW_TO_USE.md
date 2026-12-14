@@ -195,9 +195,19 @@ tl link FR-0001 BN-0001  --type derives_from   # feature justifies itself to the
 >     --ground BN-0001                 # born justified, not caught later by check
 > ```
 >
-> Run it on a terminal with no `--ground` and it offers the existing roots and
-> already-grounded items as a numbered parent picker (skippable, never blocks a
-> script or pipe). This is Intent-Driven Development: state the *why* as you
+> For any other link the item needs, add `--link <TARGET> <TYPE>` (repeatable):
+> every `--ground` and `--link` link is made in the one write, each refused if
+> its type is undeclared or its target missing, and each stamped with its
+> target's fingerprint (SR-0389). An item that needs several links to be valid,
+> such as a standard's link declaration, is then created complete:
+>
+> ```bash
+> tl new LINK --link REG-0003 from --link REG-0002 to --link meta:LT-0001 via
+> ```
+>
+> Run it on a terminal with no `--ground` or `--link` and it offers the existing
+> roots and already-grounded items as a numbered parent picker (skippable, never
+> blocks a script or pipe). This is Intent-Driven Development: state the *why* as you
 > write the *what*, so an ungrounded graph is the exception you have to opt into,
 > not the default you have to remember to fix.
 
@@ -279,7 +289,7 @@ tl migrate                                     # upgrade an older project's on-d
 tl migrate --beneath PATH [--apply]            # list (or migrate) every graph beneath PATH below this format (SR-0300)
 tl register new <PREFIX> <dir> --type T [--parent P]  # add a register (prefix-owning collection) holding T (SR-0351)
 tl register type <PREFIX> <type>              # declare the item type an existing register holds (SR-0349)
-tl new <PREFIX> [--uid U] [--type T] [--ground UID [--ground-type K]]  # allocate + create (ground at birth)
+tl new <PREFIX> [--uid U] [--type T] [--ground UID [--ground-type K]] [--link TARGET TYPE]  # allocate + create (ground at birth; every link in one write)
 tl link <SRC> <DST> --type <kind> [--stamp]    # add a typed link
 throughline delete <UID> --reason "…"                   # propose a deletion: a tombstone a human ratifies (never erased)
 throughline restore <UID>                               # decline a proposed deletion
