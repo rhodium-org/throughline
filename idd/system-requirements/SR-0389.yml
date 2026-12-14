@@ -1,0 +1,21 @@
+uid: SR-0389
+type: system_requirement
+status: proposed
+title: tl new makes every typed link an item needs
+text: tl new shall accept a repeatable option that names a link's target and its
+  type, as two values, so a target with a namespace such as meta:LT-0001 is read
+  whole. The Tool shall create the item with every such link and every --ground link
+  in one write. Each link shall be checked and stamped as a --ground link is. A link
+  or type declaration can then be created complete by one command.
+normative: true
+links:
+- target: SR-0343
+  type: refines
+  stamp: sha256:9853c52d60136daf6bf6e4d753012f313c1d4ef83a56647eae95f19b9b86502b
+- target: UR-0044
+  type: implements
+  stamp: sha256:5183292d8f64e036b9c7845b46cc16fcc30231b250f2ebf215eb26365725e39b
+attrs:
+  origin: ai
+  priority: should
+  verification: test

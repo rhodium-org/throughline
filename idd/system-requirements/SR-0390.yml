@@ -1,0 +1,20 @@
+uid: SR-0390
+type: system_requirement
+status: proposed
+title: One incomplete declaration does not stop the others loading
+text: When one link or type declaration in a project is incomplete or invalid, the
+  Tool shall report it as an error on that item and still load every other declaration,
+  so other attributes are still coerced. tl link, tl amend and tl check shall still
+  run, so the declaration can be finished with the commands that started it.
+normative: true
+links:
+- target: SR-0285
+  type: refines
+  stamp: sha256:803be1f37596f3708bacb3948489612dd58bc5f67baeaacaa906e0f9340e26e0
+- target: UR-0044
+  type: implements
+  stamp: sha256:5183292d8f64e036b9c7845b46cc16fcc30231b250f2ebf215eb26365725e39b
+attrs:
+  priority: must
+  verification: test
+  origin: ai
