@@ -40,7 +40,7 @@ away, and the whole graph is validated by `tl check --strict`.
 | UR-0026 | Conflict-free parallel identity allocation | SR-0006, SR-0248, SR-0357, SR-0364 |
 | UR-0027 | Item identity is tamper-evident | SR-0127 |
 | UR-0028 | A stale item shows what changed before it asks to be re-ratified | SR-0165, SR-0166, SR-0167, SR-0198, SR-0200, SR-0215, SR-0216, SR-0217, SR-0218, SR-0246 |
-| UR-0029 | Ratification shows the ratifier what they are accepting | SR-0195, SR-0269 |
+| UR-0029 | Ratification shows the ratifier what they are accepting | SR-0195, SR-0269, SR-0391 |
 | UR-0030 | A ratification that records the wrong person can be corrected | SR-0196 |
 | UR-0031 | A signature that should no longer stand can be withdrawn | SR-0197 |
 | UR-0032 | Several items can be ratified in one run, each shown and confirmed on its own | SR-0199 |
