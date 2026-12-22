@@ -17,6 +17,7 @@ import re
 import shutil
 import sys
 import time
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -1825,6 +1826,85 @@ _UNSEEN_CHANGE = (
     "accepted unseen, or run this on a terminal to see it first")
 
 
+@dataclass
+class _Signer:
+    """Who is signing in this run: asked for once, however many items it names
+    (SR-0199)."""
+    by: str | None = None
+    by_id: str | None = None
+    role: str | None = None
+
+    def resolve(self, args, schema) -> bool:
+        """Ask for whatever the command line did not say; False when the person
+        gave no answer. The name offered is the identity this repository already
+        signs commits with (SR-0156), and is only ever a default. Where the project
+        declares roles the identifier and role are asked for the same way
+        (SR-0259)."""
+        if self.by is not None:
+            return True
+        by = _resolve_value(args.by, "ratifier", "--by",
+                            default=default_ratifier(args.path))
+        if by is None:
+            return False
+        if schema.roles:
+            self.by_id = _resolve_value(self.by_id, "signer identifier", "--by-id",
+                                        default=default_identifier(args.path))
+            if self.by_id is None:
+                return False
+            self.role = _resolve_value(self.role, "role", "--as",
+                                       options=list(schema.roles))
+            if self.role is None:
+                return False
+        self.by = by
+        return True
+
+
+def _show_and_ask(args, view, item, change, signer: _Signer) -> bool | None:
+    """Put one item in front of the person at the terminal and ask them to sign it
+    (SR-0195). True when they agree, False when they decline, None when they would
+    not say who is signing. The one stop both ratify commands make, so a project
+    that declares sources is asked as any other is (SR-0391).
+
+    ``view`` is the graph the item is drawn from: the project itself, or the
+    composed union as the composer names it, where a link into a borrowed item
+    resolves to that item's title."""
+    uid = item.uid
+    # Ratifying is taking accountability, so the content comes before the
+    # signature (UR-0029).
+    _render_for_ratification(
+        view, view.get(uid), emit=lambda line: print(line, file=sys.stderr))
+    # Re-ratifying is taking accountability afresh, so what moved since the
+    # last signature goes in the path of this one (SR-0167). Placed after the
+    # item and immediately before the stop, because that is where a reader
+    # is deciding. Painted as git would paint it: colour on a terminal, none
+    # when the reader has asked for none (NO_COLOR, https://no-color.org).
+    if change.stale:
+        for line in render_change(
+                change, ratifier=names(item) or None,
+                columns=shutil.get_terminal_size((80, 24)).columns,
+                colour=not os.environ.get("NO_COLOR")):
+            print(line, file=sys.stderr)
+        print("", file=sys.stderr)
+    # Not asked who they are until the first item has been shown, so the reader
+    # knows what they are being asked about while they are being asked (SR-0199).
+    if not signer.resolve(args, view.schema):
+        return None
+    # The stop that makes the rendering more than decoration, asked whether
+    # or not --by was supplied (SR-0195) — a fully specified command is
+    # exactly how a bulk or habitual ratification is run, and display
+    # without a stop is a warning that scrolled past. SR-0120 permits it:
+    # confirming an act is not prompting for a value. Declining writes
+    # nothing for this item and is not an error; the user was asked and
+    # answered, and the run goes on to the next item (SR-0199).
+    signing = signer.by + (f" as {signer.role}" if signer.role else "")
+    question = (f"replace the ratifier recorded on {uid} with {signer.by}?"
+                if args.replacing else f"ratify {uid} as {signing}?")
+    if not _confirm(question):
+        print(f"{uid} not ratified", file=sys.stderr)
+        return False
+    return True
+
+
 def cmd_ratify(args) -> int:
     """Ratify one or more items (SR-0199). Every item named is checked before any
     is rendered or signed, so a run that cannot complete writes nothing; the
@@ -1887,78 +1967,34 @@ def cmd_ratify(args) -> int:
             if changes[item.uid].stale and not args.accept_change:
                 return _err(_UNSEEN_CHANGE.format(
                     uid=item.uid, who=names(item) or "a human"))
-    # Offer the identity this repository already signs commits with (SR-0156). It
-    # is only ever a default: _resolve_value shows it and takes it on assent, and a
-    # non-interactive session that names no ratifier is refused, not signed for.
-    # Asked once for the run — the person does not change between items — and on a
-    # terminal not until the first item has been shown, so the reader knows what
-    # they are being asked about while they are being asked (UR-0029, SR-0195).
-    # In a project that declares roles the signer's identifier and role are asked
-    # for the same way (SR-0259): the identifier offered is the email this
-    # repository signs commits with, the role chosen from those declared.
-    # Non-interactively the identifier and role are not resolved here: there is
-    # nothing to offer, and ratify's own refusals say exactly which is missing.
-    by = None
+    # On a terminal nobody is asked who they are until the first item has been
+    # shown (SR-0199). Non-interactively the identifier and role are not resolved
+    # here: there is nothing to offer, and ratify's own refusals say exactly which
+    # is missing; a session that names no ratifier is refused, not signed for.
+    signer = _Signer(by_id=by_id, role=role)
     if not interactive:
-        by = _resolve_value(args.by, "ratifier", "--by",
-                            default=default_ratifier(args.path))
-        if by is None:
+        signer.by = _resolve_value(args.by, "ratifier", "--by",
+                                   default=default_ratifier(args.path))
+        if signer.by is None:
             return USAGE
     rc = OK
     changed: list = []                  # every item this run signs or marks
     said: list = []                     # (stream, line), said once all is written
     for item in items:
         uid = item.uid
-        change = changes[uid]
-        # Ratifying is taking accountability, so the content comes before the
-        # signature (UR-0029). Non-interactive runs render nothing: there is no
-        # reader to serve, and output nobody reads is noise in CI.
+        # Non-interactive runs render nothing: there is no reader to serve, and
+        # output nobody reads is noise in CI.
         if interactive:
-            _render_for_ratification(
-                project, item, emit=lambda line: print(line, file=sys.stderr))
-            # Re-ratifying is taking accountability afresh, so what moved since the
-            # last signature goes in the path of this one (SR-0167). Placed after the
-            # item and immediately before the stop, because that is where a reader
-            # is deciding. Painted as git would paint it: colour on a terminal, none
-            # when the reader has asked for none (NO_COLOR, https://no-color.org).
-            if change.stale:
-                for line in render_change(
-                        change, ratifier=names(item) or None,
-                        columns=shutil.get_terminal_size((80, 24)).columns,
-                        colour=not os.environ.get("NO_COLOR")):
-                    print(line, file=sys.stderr)
-                print("", file=sys.stderr)
-            # The stop that makes the rendering more than decoration, asked whether
-            # or not --by was supplied (SR-0195) — a fully specified command is
-            # exactly how a bulk or habitual ratification is run, and display
-            # without a stop is a warning that scrolled past. SR-0120 permits it:
-            # confirming an act is not prompting for a value. Declining writes
-            # nothing for this item and is not an error; the user was asked and
-            # answered, and the run goes on to the next item (SR-0199).
-            if by is None:
-                by = _resolve_value(args.by, "ratifier", "--by",
-                                    default=default_ratifier(args.path))
-                if by is None:
-                    return USAGE
-                if schema.roles:
-                    by_id = _resolve_value(by_id, "signer identifier", "--by-id",
-                                           default=default_identifier(args.path))
-                    if by_id is None:
-                        return USAGE
-                    role = _resolve_value(role, "role", "--as",
-                                          options=list(schema.roles))
-                    if role is None:
-                        return USAGE
-            signing = f"{by}" + (f" as {role}" if role else "")
-            question = (f"replace the ratifier recorded on {uid} with {by}?"
-                        if args.replacing else f"ratify {uid} as {signing}?")
-            if not _confirm(question):
-                print(f"{uid} not ratified", file=sys.stderr)
+            agreed = _show_and_ask(args, project, item, changes[uid], signer)
+            if agreed is None:
+                return USAGE
+            if not agreed:
                 continue
         cascade = Cascade()
         try:
-            item = ratify(project, uid, by=by, index=idx, by_id=by_id,
-                          replacing=args.replacing, role=role, cascade=cascade)
+            item = ratify(project, uid, by=signer.by, index=idx, by_id=signer.by_id,
+                          replacing=args.replacing, role=signer.role,
+                          cascade=cascade)
         except (IdentityError, ProjectError, GroundingError, SchemaError) as e:
             # Nothing has been written (SR-0356): every item is signed in memory,
             # and the files are written together once the last one is.
@@ -2610,12 +2646,16 @@ def _composed_ratify(args) -> int:
         if consumer.get(uid) is None:  # fail before resolving sources over the network
             return _err(f"{uid} does not exist"
                         + (" — nothing in this run was ratified" if len(uids) > 1 else ""))
-    # The same default the standalone command offers: the identity this repository
-    # already signs with, not the operating-system account name.
-    by = _resolve_value(args.by, "ratifier", "--by",
-                        default=default_ratifier(args.path))
-    if by is None:
-        return USAGE
+    # On a terminal nobody is asked who they are until the first item has been
+    # shown (SR-0199). Without one, a run that names no ratifier is refused here,
+    # before any source is resolved.
+    interactive = _interactive()
+    signer = _Signer(by_id=args.by_id, role=args.role)
+    if not interactive:
+        signer.by = _resolve_value(args.by, "ratifier", "--by",
+                                   default=default_ratifier(args.path))
+        if signer.by is None:
+            return USAGE
 
     res, union, rc = _resolve_union(consumer, sources, args.path)
     if rc is not None:
@@ -2625,21 +2665,20 @@ def _composed_ratify(args) -> int:
     # graph. The gate is asked for all of them before any is written, so a run that
     # cannot complete writes nothing.
     index = Index.build(union.project)
-    by_id = getattr(args, "by_id", None)
-    role = getattr(args, "role", None)
-    replacing = getattr(args, "replacing", False)
+    replacing = args.replacing
     named, uids = uids, []
     passed_over: list[str] = []
     for uid in named:
         item = consumer.get(uid)
         obstacle = ratification_obstacle(consumer.schema, index, item,
-                                         replacing=replacing, by=by, by_id=by_id)
+                                         replacing=replacing, by=args.by,
+                                         by_id=args.by_id)
         if obstacle is not None:
             # One of several that this person has already signed, unchanged since,
             # is said and passed over, as it is in a project with no sources
             # (SR-0342, SR-0363); it is no reason to refuse the rest.
             own = None if len(named) == 1 or replacing else own_signature_standing(
-                consumer.schema, index, item, by=by, by_id=by_id)
+                consumer.schema, index, item, by=args.by, by_id=args.by_id)
             if own is not None:
                 passed_over.append(f"{uid} is already signed by {describe(own)} and "
                                    "has not changed since: left as it is")
@@ -2653,41 +2692,38 @@ def _composed_ratify(args) -> int:
         print("every item named is already signed and unchanged: nothing was signed",
               file=sys.stderr)
         return OK
-    # Signed links that moved go in the path of the new signature (SR-0246). Only
-    # those: this command has always re-signed moved content unshown, tools built
-    # on it rely on that, and a project that declares no signed links must behave
-    # as it did (SR-0242). Judged on the latest signature (SR-0261).
-    changes = {uid: change_since_ratification(consumer, consumer.get(uid))
-               for uid in uids
-               if links_moved(consumer.get(uid), consumer.schema,
-                              latest(consumer.get(uid)))}
-    interactive = _interactive()
-    if not interactive:
+    # On a terminal every item is shown with whatever moved since its latest
+    # signature (SR-0391, SR-0261), drawn from the union so that a link into a
+    # borrowed item names it. Without one, only signed links that moved stop the
+    # run (SR-0246): this command has always re-signed moved content there, and
+    # tools built on it rely on that (SR-0242).
+    if interactive:
+        view = union.displayed()
+    elif not args.accept_change:
         for uid in uids:
-            if uid in changes and not getattr(args, "accept_change", False):
+            item = consumer.get(uid)
+            if links_moved(item, consumer.schema, latest(item)):
                 return _err(_UNSEEN_CHANGE.format(
-                    uid=uid, who=names(consumer.get(uid)) or "a human"))
+                    uid=uid, who=names(item) or "a human"))
     rc = OK
     changed: list = []
     said: list = []
     for uid in uids:
-        if interactive and uid in changes:
-            for line in render_change(
-                    changes[uid], ratifier=names(consumer.get(uid)) or None,
-                    columns=shutil.get_terminal_size((80, 24)).columns,
-                    colour=not os.environ.get("NO_COLOR")):
-                print(line, file=sys.stderr)
-            print("", file=sys.stderr)
-            if not _confirm(f"ratify {uid} as {by}?"):
-                print(f"{uid} not ratified", file=sys.stderr)
+        if interactive:
+            item = consumer.get(uid)
+            agreed = _show_and_ask(args, view, item,
+                                   change_since_ratification(consumer, item), signer)
+            if agreed is None:
+                return USAGE
+            if not agreed:
                 continue
         # The dependents a retirement marks are the consumer's own: a borrowed
         # item is never written (NG-0008), and the walk is made over the graph
         # the items are written to (SR-0270, SR-0363).
         cascade = Cascade()
         try:
-            item = ratify(consumer, uid, by, index=index, by_id=by_id,
-                          replacing=replacing, role=role, cascade=cascade)
+            item = ratify(consumer, uid, signer.by, index=index, by_id=signer.by_id,
+                          replacing=replacing, role=signer.role, cascade=cascade)
         except (IdentityError, GroundingError) as e:
             return _err(str(e) if not changed
                         else f"{e} — nothing in this run was ratified")

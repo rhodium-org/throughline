@@ -1,0 +1,56 @@
+uid: SR-0391
+type: system_requirement
+status: ratified
+title: On a terminal ratify shows and asks in a project with sources too
+text: On an interactive terminal, tl ratify in a project that declares sources shall
+  show each item, naming any borrowed item it is grounded on by its title, and whatever
+  changed since its latest signature, and shall ask before it signs, as SR-0195 requires
+  of a project that declares none. Without an interactive terminal it shall show
+  and ask nothing, and shall refuse without --accept-change only an item whose signed
+  links have moved.
+rationale: 'Found 22 December 2026 while a second build of the Tool was written from
+  its specification. In a project with sources, tl 6.2.1 showed and asked only where
+  a signed link had moved, so a person who answered n to any other item found it
+  signed. SR-0195 already forbids that; this item says it holds over a union, and
+  makes both commands take one path. The rule without a terminal is the one commit
+  d3b717e chose, because tools built on the command rely on it; it is narrower than
+  SR-0167 asks, and changing it is a separate decision. Who pays: a person signing
+  in a project with sources, one answer per item; a script that drives the command
+  through a pseudo-terminal, which must now answer.'
+normative: true
+links:
+- target: UR-0029
+  type: implements
+  stamp: sha256:bec35c7aec3ac66ff2165d6fa4e14714082464d02661791b5351c593ad080d9b
+- target: SR-0195
+  type: relates
+- target: SR-0167
+  type: relates
+- target: SR-0199
+  type: relates
+- target: SR-0246
+  type: relates
+- target: SR-0384
+  type: relates
+- target: SR-0363
+  type: relates
+attrs:
+  origin: ai
+  priority: must
+  verification: test
+ratifications:
+- by: Henry Grech-Cini
+  at: '2026-12-22T22:16:25Z'
+  fingerprint: sha256:14eb664c08e365c3d4ad1c8115e89a72a7029616387dba9a943aaa52ff5f72e1
+  content:
+    type: system_requirement
+    text: On an interactive terminal, tl ratify in a project that declares sources
+      shall show each item, naming any borrowed item it is grounded on by its title,
+      and whatever changed since its latest signature, and shall ask before it signs,
+      as SR-0195 requires of a project that declares none. Without an interactive
+      terminal it shall show and ask nothing, and shall refuse without --accept-change
+      only an item whose signed links have moved.
+    normative: true
+    derived: false
+    attrs:
+      priority: must
