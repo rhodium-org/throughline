@@ -24,8 +24,10 @@ jobs:
             runner: ubuntu-latest
           - os: windows-latest
             runner: windows-latest
+          # One macOS job on Intel, the other below on Apple silicon: both
+          # processors are tested, and a shortage of one does not stop both.
           - os: macos-latest
-            runner: macos-latest
+            runner: macos-15-intel
           # Prove the supported floor (README/CONTRIBUTING say Python >= 3.11).
           - os: ubuntu-latest
             runner: ubuntu-latest
