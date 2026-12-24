@@ -1,6 +1,6 @@
 uid: SR-0392
 type: system_requirement
-status: proposed
+status: ratified
 title: A deep strict check requires every borrowed item relied on to be ratified
 text: tl check --deep-strict shall report all that --strict reports, at the same
   severity, and shall also report the unratified finding, as an error, for every
@@ -43,3 +43,24 @@ attrs:
   priority: must
   verification: test
   origin: ai
+ratifications:
+- by: Henry Grech-Cini
+  id: github:rhodium289
+  at: '2026-12-24T10:36:32Z'
+  fingerprint: sha256:85bc2711b16ad599da48ff0ab9f3d1a62e71221f3748a2068cf3a8ecc861d30f
+  content:
+    type: system_requirement
+    text: tl check --deep-strict shall report all that --strict reports, at the same
+      severity, and shall also report the unratified finding, as an error, for every
+      borrowed item the project relies on that no person has signed. A project relies
+      on a borrowed item where a live item of its own links to it, or where a borrowed
+      item it relies on does, through any number of sources; a link of type relates
+      is not followed. The finding shall name the item as namespace:UID, and shall
+      be reported whatever severity the project or a source gives the rule. A borrowed
+      item the project does not rely on shall not be reported. In a project that
+      declares no sources, --deep-strict shall answer as --strict does. Without --deep-strict,
+      the findings and exit code of a check shall be unchanged.
+    normative: true
+    derived: false
+    attrs:
+      priority: must
