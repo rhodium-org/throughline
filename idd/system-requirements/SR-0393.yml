@@ -1,6 +1,6 @@
 uid: SR-0393
 type: system_requirement
-status: ratified
+status: implemented
 title: A check says when it passes over unsigned borrowed items
 text: 'Where a check run without --deep-strict passes over a borrowed item that --deep-strict
   would report, it shall say so in one line beside its summary, giving how many such
@@ -50,3 +50,7 @@ ratifications:
     derived: false
     attrs:
       priority: should
+implementations:
+- at: '2026-12-24T10:56:44Z'
+  by: Claude
+  revision: f3115400f5752740bf2511c531733e18cf81ea71

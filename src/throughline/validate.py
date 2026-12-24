@@ -88,6 +88,46 @@ def _file(item) -> str:
     return str(item._path) if item._path else ""
 
 
+def unsigned_because(item, schema) -> str:
+    """What the ``unratified`` finding says of ``item``, which no person has signed.
+    One wording for the gate over a project's own items (SR-0305) and for the
+    borrowed items a deep strict check reports (SR-0392)."""
+    origin = item.attrs.get("origin")
+    roles = schema.status_roles or {}
+    if item.withdrawals:
+        # A withdrawn signature (SR-0197) is the one route out of the
+        # ratified record that names its own cause, so the finding says
+        # so rather than reading as an item that dodged the gate.
+        last = item.withdrawals[-1]
+        why = (f"had its ratification by "
+               f"{last.get(W_OF, 'a human')} "
+               f"withdrawn by {last.get(W_BY, 'someone')} "
+               f"({last.get(W_REASON, 'no reason recorded')})"
+               " — awaiting human ratification again")
+    elif item.status == roles.get("proposed"):
+        why = "awaiting human ratification"
+    elif item.status == roles.get("ratified"):
+        why = ("sits in the ratified status but names no ratifier — a status "
+               "can be set directly; only `tl ratify` records who accepted it")
+    elif built.is_built(item, schema):
+        # Judged on the built role, not the status name (SR-0380).
+        why = (f"is built ('{item.status}') and no person has signed it — "
+               "built work lands only once agreed; `tl ratify` signs it "
+               "where it stands")
+    elif item.status == roles.get("initial"):
+        why = (f"is still '{item.status}' and was never proposed for "
+               "ratification — a machine-authored item is born proposed")
+    elif origin in schema.ai_origins:
+        why = (f"is '{item.status}', yet no human ever ratified it — it left "
+               "the proposed status without passing the gate")
+    else:
+        why = (f"is '{item.status}' and no person has signed it — every item "
+               "past the draft counts only once signed; `tl ratify` signs it "
+               "where it stands")
+    who = f"{origin}-origin item" if origin else "item"
+    return f"{who} {why}"
+
+
 def validate(project, strict: bool = False,
              baseline: dict[str, str] | None = None,
              published: set[str] | None = None,
@@ -407,39 +447,7 @@ def validate(project, strict: bool = False,
                 f"{item.uid}` accepts it, `tl invalidate` rejects it")
         elif (not signatures(item) and item.status not in schema.dead_statuses()
                 and (counts(item, schema) or origin in schema.ai_origins)):
-            roles = schema.status_roles or {}
-            if item.withdrawals:
-                # A withdrawn signature (SR-0197) is the one route out of the
-                # ratified record that names its own cause, so the finding says
-                # so rather than reading as an item that dodged the gate.
-                last = item.withdrawals[-1]
-                why = (f"had its ratification by "
-                       f"{last.get(W_OF, 'a human')} "
-                       f"withdrawn by {last.get(W_BY, 'someone')} "
-                       f"({last.get(W_REASON, 'no reason recorded')})"
-                       " — awaiting human ratification again")
-            elif item.status == roles.get("proposed"):
-                why = "awaiting human ratification"
-            elif item.status == roles.get("ratified"):
-                why = ("sits in the ratified status but names no ratifier — a status "
-                       "can be set directly; only `tl ratify` records who accepted it")
-            elif built.is_built(item, schema):
-                # Judged on the built role, not the status name (SR-0380).
-                why = (f"is built ('{item.status}') and no person has signed it — "
-                       "built work lands only once agreed; `tl ratify` signs it "
-                       "where it stands")
-            elif item.status == roles.get("initial"):
-                why = (f"is still '{item.status}' and was never proposed for "
-                       "ratification — a machine-authored item is born proposed")
-            elif origin in schema.ai_origins:
-                why = (f"is '{item.status}', yet no human ever ratified it — it left "
-                       "the proposed status without passing the gate")
-            else:
-                why = (f"is '{item.status}' and no person has signed it — every item "
-                       "past the draft counts only once signed; `tl ratify` signs it "
-                       "where it stands")
-            who = f"{origin}-origin item" if origin else "item"
-            add("unratified", item.uid, f, f"{who} {why}")
+            add("unratified", item.uid, f, unsigned_because(item, schema))
 
         # Signatures that do not yet meet what the item's kind requires (SR-0260):
         # each is recorded, the status has not moved, and the item is reported

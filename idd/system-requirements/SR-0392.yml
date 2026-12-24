@@ -1,6 +1,6 @@
 uid: SR-0392
 type: system_requirement
-status: ratified
+status: implemented
 title: A deep strict check requires every borrowed item relied on to be ratified
 text: tl check --deep-strict shall report all that --strict reports, at the same
   severity, and shall also report the unratified finding, as an error, for every
@@ -64,3 +64,7 @@ ratifications:
     derived: false
     attrs:
       priority: must
+implementations:
+- at: '2026-12-24T10:56:44Z'
+  by: Claude
+  revision: f3115400f5752740bf2511c531733e18cf81ea71

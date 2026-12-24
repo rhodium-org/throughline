@@ -46,6 +46,8 @@ from __future__ import annotations
 # failure SR-0035 exists to close. Imported rather than restated so the two cannot
 # drift.
 from .grounding import reaches_ground
+from .signatures import retired, signatures
+from .validate import ERROR, Finding, unsigned_because
 from .validate import _DEFAULT_SEVERITY as _CORE_RULES
 
 # Rules whose remedy lies at the seam or in the union itself, and which therefore
@@ -163,3 +165,61 @@ def apply_seam(findings, union, schema, index, extra_rules=frozenset()):
                 continue
         kept.append(f)
     return kept, suppressed, rescued
+
+
+# The one link type that says two items bear on each other and not that either rests
+# on the other, so relying on an item does not follow it (SR-0392).
+_NOT_RELIANCE = "relates"
+
+
+# tl: implements SR-0392
+def relied_on(union, schema) -> list:
+    """The borrowed items this project relies on, in UID order: each one a live item
+    of its own links to, and each one those link to in turn, through any number of
+    sources. A ``relates`` link is not followed."""
+    items = {item.uid: item for item in union.project.items()}
+    dead = schema.dead_statuses()
+    # A proposed deletion is live scope until it is signed (SR-0267), so an item
+    # is passed over only once retired, or in a status that is dead by itself.
+    queue = [item for item in items.values() if not item.is_borrowed
+             and not (retired(item, schema) if item.is_deleted
+                      else item.status in dead)]
+    found: dict = {}
+    while queue:
+        for link in queue.pop().links:
+            target = items.get(link.target)
+            if (link.type == _NOT_RELIANCE or target is None
+                    or not target.is_borrowed or target.uid in found):
+                continue
+            found[target.uid] = target
+            queue.append(target)
+    return [found[uid] for uid in sorted(found)]
+
+
+# tl: implements SR-0392
+def unratified_reliance(union, schema) -> list[Finding]:
+    """An ``unratified`` error for every borrowed item the project relies on that no
+    person has signed. Judged on the signatures themselves and not taken from the
+    validator's findings, because the severity the project gives the rule, or its
+    having been laid over existing work, would otherwise answer for an item it does
+    not own. A retired target is ``deleted-link-target``'s to report."""
+    return [Finding("unratified", ERROR, item.uid,
+                    str(item._path) if item._path else "",
+                    unsigned_because(item, schema))
+            for item in relied_on(union, schema)
+            if not signatures(item) and not retired(item, schema)]
+
+
+# tl: implements SR-0393
+def passed_over_note(union, unreported) -> str | None:
+    """The line a check prints when it passes over borrowed items ``--deep-strict``
+    would report, or ``None`` where there are none. Not a finding."""
+    if not unreported:
+        return None
+    n = len(unreported)
+    named = ", ".join(union.qualified(f.uid) for f in unreported[:3])
+    if n > 3:
+        named += f" and {n - 3} more"
+    return (f"passed over: {n} borrowed item{'' if n == 1 else 's'} this project "
+            f"relies on {'is' if n == 1 else 'are'} not ratified ({named}) — "
+            "`tl check --deep-strict` requires it")

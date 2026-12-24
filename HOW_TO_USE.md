@@ -294,7 +294,7 @@ tl link <SRC> <DST> --type <kind> [--stamp]    # add a typed link
 throughline delete <UID> --reason "…"                   # propose a deletion: a tombstone a human ratifies (never erased)
 throughline restore <UID>                               # decline a proposed deletion
 throughline review [<UID> | --all-clean]                # mark reviewed at current content
-tl check [--strict] [--format json]            # validate the graph — the CI gate
+tl check [--strict | --deep-strict] [--format json]  # validate the graph — the CI gate
 tl trace <UID> [--direction in|out] [--depth N]
 tl blast <UID> [--format json]                 # everything depending on an item
 tl shape [--format json]                       # observed (from)-[link]->(to) triples
@@ -357,7 +357,8 @@ replaced by anyone — withdraw it and sign again.
 | `unpublished` | a normative item is referenced by no published document (inert until `[docs] paths` are set) |
 
 Every rule's severity is configurable per project under `[rules]`; `--strict`
-promotes every warning to an error — use it in CI.
+promotes every warning to an error — use it in CI. `--deep-strict` also requires
+every borrowed item you rely on, through any number of sources, to be ratified.
 
 #### Signed links
 

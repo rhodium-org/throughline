@@ -419,6 +419,9 @@ def build_parser(handlers=None) -> argparse.ArgumentParser:
 
     s = sub.add_parser("check", help="validate the graph (CI gate)")
     s.add_argument("--strict", action="store_true", help="warnings become errors")
+    s.add_argument("--deep-strict", action="store_true",
+                   help="--strict, and every borrowed item the project relies on, "
+                        "through any number of sources, must be ratified")
     s.add_argument("--base", default="HEAD", metavar="REF",
                    help="git ref for the status-transition baseline "
                         "(default HEAD; empty to disable)")
