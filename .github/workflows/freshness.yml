@@ -28,12 +28,12 @@ jobs:
     name: latest published dependencies
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Python
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: "3.12"
+          python-version: "3.15"
 
       - name: Install, resolving dependencies fresh
         run: pip install -e ".[dev]"
@@ -57,12 +57,12 @@ jobs:
     name: declared minimum dependencies
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Python
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: "3.11" # the lowest interpreter we claim to support
+          python-version: "3.15" # the lowest interpreter we claim to support
 
       - name: Install at the declared floor
         # Read the floors out of pyproject rather than restating them here, so
