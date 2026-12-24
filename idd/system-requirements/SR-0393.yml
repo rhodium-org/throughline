@@ -1,6 +1,6 @@
 uid: SR-0393
 type: system_requirement
-status: proposed
+status: ratified
 title: A check says when it passes over unsigned borrowed items
 text: 'Where a check run without --deep-strict passes over a borrowed item that --deep-strict
   would report, it shall say so in one line beside its summary, giving how many such
@@ -34,3 +34,19 @@ attrs:
   priority: should
   verification: test
   origin: ai
+ratifications:
+- by: Henry Grech-Cini
+  id: github:rhodium289
+  at: '2026-12-24T10:36:32Z'
+  fingerprint: sha256:9a747bb942e4939d9ddb4d8d64a91795c3583a5ac6614ad27a5cfa06bfd53f0b
+  content:
+    type: system_requirement
+    text: 'Where a check run without --deep-strict passes over a borrowed item that
+      --deep-strict would report, it shall say so in one line beside its summary,
+      giving how many such items there are, naming at least one, and naming --deep-strict.
+      The line shall not be a finding: it shall not change the exit code or appear
+      in the JSON output. Where there is no such item, nothing shall be said.'
+    normative: true
+    derived: false
+    attrs:
+      priority: should
