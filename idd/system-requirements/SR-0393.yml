@@ -1,0 +1,52 @@
+uid: SR-0393
+type: system_requirement
+status: ratified
+title: A check says when it passes over unsigned borrowed items
+text: 'Where a check run without --deep-strict passes over a borrowed item that --deep-strict
+  would report, it shall say so in one line beside its summary, giving how many such
+  items there are, naming at least one, and naming --deep-strict. The line shall
+  not be a finding: it shall not change the exit code or appear in the JSON output.
+  Where there is no such item, nothing shall be said.'
+rationale: |-
+  A stricter check nobody has heard of protects nobody, and a project now learns nothing from a pass that rests on unsigned clauses. The check already prints what it did not check (SR-0209), so this is one more line of that kind.
+
+  Rejected: a warning, which --strict would raise to an error. Rejected: saying nothing and relying on the documentation.
+
+  Who pays: a project citing unsigned sources, one more line of output. A script comparing the whole text of a check, rather than its findings, sees a difference.
+normative: true
+links:
+- target: UR-0046
+  type: implements
+  stamp: sha256:ee7dcd0c0e417b895c8f8a1e48ab7c7398cc33d3bbc070bf2236bc50bdf411d9
+- target: UR-0037
+  type: implements
+  stamp: sha256:e0f8d104325a950c3ac9b96d33840991fd5f9163a36e84f9c11a0abef6c2ca22
+- target: SR-0392
+  type: relates
+  stamp: sha256:85bc2711b16ad599da48ff0ab9f3d1a62e71221f3748a2068cf3a8ecc861d30f
+- target: SR-0209
+  type: relates
+  stamp: sha256:bead03dd012dc68822f763a62cc6ddd8eeaef7c68414623b1b55b29ba39f133b
+- target: SR-0231
+  type: relates
+  stamp: sha256:5bd0dc78688345da1c65384cb115af45ec36cd09274bbf4a68d8adf0cab53994
+attrs:
+  priority: should
+  verification: test
+  origin: ai
+ratifications:
+- by: Henry Grech-Cini
+  id: github:rhodium289
+  at: '2026-12-24T10:36:32Z'
+  fingerprint: sha256:9a747bb942e4939d9ddb4d8d64a91795c3583a5ac6614ad27a5cfa06bfd53f0b
+  content:
+    type: system_requirement
+    text: 'Where a check run without --deep-strict passes over a borrowed item that
+      --deep-strict would report, it shall say so in one line beside its summary,
+      giving how many such items there are, naming at least one, and naming --deep-strict.
+      The line shall not be a finding: it shall not change the exit code or appear
+      in the JSON output. Where there is no such item, nothing shall be said.'
+    normative: true
+    derived: false
+    attrs:
+      priority: should
