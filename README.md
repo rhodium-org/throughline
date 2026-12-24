@@ -182,7 +182,7 @@ tl delete <UID> --reason "…"                  # propose a deletion: a tombston
 tl restore <UID>                              # decline a proposed deletion
 tl apply <FILE> [--dry-run] | --describe       # carry out a change set drafted where tl cannot run, all or nothing
 tl review [<UID> | --all-clean]               # mark reviewed at current content
-tl check [--strict] [--format json]           # validate the graph — the CI gate
+tl check [--strict | --deep-strict] [--format json]  # validate the graph — the CI gate
 tl trace <UID> [--direction in|out] [--depth N]
 tl blast <UID> [--format json]                # everything depending on an item
 tl shape [--format json]                      # observed (from)-[link]->(to) triples
@@ -235,6 +235,12 @@ Upward and downward coverage are independent and both matter:
 
 Every rule's severity is configurable per project under `[rules]`; `--strict`
 promotes every warning to an error for CI.
+
+`--deep-strict` goes further in a project that borrows from other graphs. It does all
+that `--strict` does, and follows your links into those sources: every borrowed item
+you rely on, and everything it rests on, must be ratified. Many published sources are
+left unsigned on purpose, for a person qualified to judge them to sign in a copy of
+their own. Without it, a check says in one line how many such items it passed over.
 
 ---
 

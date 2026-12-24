@@ -118,7 +118,7 @@ tl edit <UID> | tl move <UID> <PREFIX> | tl reorder <PREFIX>
 tl delete <UID> --reason "…"                     # tombstone, never erase
 tl link <SRC> <DST> --type verifies | tl unlink <SRC> <DST>
 tl review <UID|--all-clean> | tl stamp <SRC> <DST>
-tl check [--strict] [--format json]
+tl check [--strict | --deep-strict] [--format json]
 tl query '<filter expression>' [--columns …] [--format json|table]
 tl trace <UID> [--direction in|out] [--depth N]
 tl baseline create <name> | list | diff <a> <b>  # text or json

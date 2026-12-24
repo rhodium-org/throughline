@@ -380,7 +380,7 @@ _CTX_COMMAND_USAGE = {
     "link": "tl link <SRC> <DST> --type <kind>",
     "apply": "tl apply <FILE> [--dry-run] [--format json] | tl apply --describe",
     "unlink": "tl unlink <SRC> <DST> [--type <kind>]",
-    "check": "tl check [--strict] [--format json] [--base REF | --base-dir DIR]",
+    "check": "tl check [--strict | --deep-strict] [--format json] [--base REF | --base-dir DIR]",
     "ratify": "tl ratify <UID> --by <who> [--by-id <scheme:value>] [--as <role>]",
     "trace": "tl trace <UID> [--direction in|out]",
     "blast": "tl blast <UID>",

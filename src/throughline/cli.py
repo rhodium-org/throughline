@@ -127,7 +127,8 @@ from .collision import OURS, CollisionError
 from .collision import apply as apply_resolution
 from .collision import plan as plan_resolution
 from .resolvers import ResolverError
-from .seam import SeamError, apply_seam, parse_seam
+from .seam import (SeamError, apply_seam, parse_seam, passed_over_note,
+                   unratified_reliance)
 from .sources import SourceError, parse_sources
 from .union import ComposeError, build_union, translate_finding
 from .storage import (
@@ -1367,6 +1368,8 @@ def cmd_apply(args) -> int:
 
 
 def cmd_check(args) -> int:
+    # With nothing borrowed, a deep strict check is a strict one (SR-0392).
+    args.strict = args.strict or getattr(args, "deep_strict", False)
     try:
         project = load_project(args.path)
     except ProjectError as e:
@@ -2317,6 +2320,8 @@ def _composed_check(args) -> int:
         return sources
     if not sources:
         return cmd_check(args)
+    deep = getattr(args, "deep_strict", False)
+    args.strict = args.strict or deep
 
     res, union, rc = _resolve_union(consumer, sources, args.path)
     if rc is not None:
@@ -2351,13 +2356,27 @@ def _composed_check(args) -> int:
     findings, suppressed, rescued = apply_seam(
         findings, union, union.project.schema, index, extra_seam_rules
     )
+    # The borrowed items the project relies on that no person has signed: findings
+    # under --deep-strict (SR-0392), and otherwise a line saying they were passed
+    # over (SR-0393). One the consumer's [seam] already reports is not said twice.
+    already = {f.uid for f in findings if f.rule == "unratified"}
+    unratified = unratified_reliance(union, union.project.schema)
+    if deep:
+        judged = {f.uid for f in unratified}
+        findings = [f for f in findings
+                    if f.rule != "unratified" or f.uid not in judged] + unratified
+        passed_over = None
+    else:
+        passed_over = passed_over_note(
+            union, [f for f in unratified if f.uid not in already])
     pattern = union.pattern()
     findings = [translate_finding(f, union, pattern) for f in findings]
 
     if getattr(args, "format", "text") == "json":
         print(json.dumps([f.to_dict() for f in findings], indent=2))
-        if baseline_line:
-            print(baseline_line, file=sys.stderr)
+        for line in (baseline_line, passed_over):
+            if line:
+                print(line, file=sys.stderr)
         return FINDINGS if any(f.severity == ERROR for f in findings) else OK
 
     for f in sorted(findings, key=lambda x: (x.severity != ERROR, x.uid)):
@@ -2380,11 +2399,13 @@ def _composed_check(args) -> int:
         nested = nested_note(consumer, read=[p.path for p in res.projects().values()])
         if nested:
             print(f"\n{nested}", file=sys.stderr)
-    if baseline_line:
-        print(f"\n{baseline_line}", file=sys.stderr)
+    for line in (baseline_line, passed_over):
+        if line:
+            print(f"\n{line}", file=sys.stderr)
     tally = f"\n{errs} error(s), {warns} warning(s)"
     if not getattr(args, "quiet", False) and errs == 0:
-        tally += "  — composed graph is sound" + (" (strict)" if args.strict else "")
+        tally += "  — composed graph is sound" + (
+            " (deep strict)" if deep else " (strict)" if args.strict else "")
     print(tally, file=sys.stderr)
     return FINDINGS if any(f.severity == ERROR for f in findings) else OK
 
@@ -3256,7 +3277,9 @@ UNION_COMMANDS: dict[str, tuple] = {
     "check": (
         _composed_check,
         "composes consumer + sources, validates the union with the unchanged "
-        "validator, and reports every finding in `<namespace>:<UID>` vocabulary."),
+        "validator, and reports every finding in `<namespace>:<UID>` vocabulary. "
+        "`--deep-strict` also requires every borrowed item your own items rely on, "
+        "and everything those rest on, to be ratified."),
     "coverage": (
         _composed_coverage,
         "reports each coverage rule over your own items, with the links a rule "
