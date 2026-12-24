@@ -1,0 +1,45 @@
+uid: SR-0392
+type: system_requirement
+status: proposed
+title: A deep strict check requires every borrowed item relied on to be ratified
+text: tl check --deep-strict shall report all that --strict reports, at the same
+  severity, and shall also report the unratified finding, as an error, for every
+  borrowed item the project relies on that no person has signed. A project relies
+  on a borrowed item where a live item of its own links to it, or where a borrowed
+  item it relies on does, through any number of sources; a link of type relates is
+  not followed. The finding shall name the item as namespace:UID, and shall be reported
+  whatever severity the project or a source gives the rule. A borrowed item the project
+  does not rely on shall not be reported. In a project that declares no sources,
+  --deep-strict shall answer as --strict does. Without --deep-strict, the findings
+  and exit code of a check shall be unchanged.
+rationale: |-
+  A signed project that cites an unsigned clause passes --strict with nothing said (tl 6.3.0, 24 December 2026). SR-0305 and throughline-compose SR-0026 leave borrowed items out because a consumer could not act on them. It can: ratify the clause in its own copy of the source, move the pin to a ratified edition, or drop the link. Most published sources are unsigned on purpose and switch the rule off in their own graphs, for a user qualified to judge them to sign, so a source's setting cannot answer for the project relying on it.
+
+  The chain is followed because a clause is no better agreed than the reasons it rests on, and because a ratified house standard may itself rest on unsigned clauses. In a trial on throughline-slsa, citing one clause asked for 3 signatures of the source's 29.
+
+  This is the existing rule over the same union, not a second validator (NG-0008).
+
+  Rejected: changing --strict, which would turn passing gates red. Rejected: [seam] report_on_borrowed = ["unratified"], which exists and asks for all 29. Rejected: direct links only, which misses the house standard. Rejected names: accountable, which claims what only a contract settles; ratified, which is a fact about an item and not a kind of check.
+
+  Who pays: only a project that asks for it. It ratifies the borrowed items it relies on, usually in its own copy of the source, and keeps that copy up to date.
+normative: true
+links:
+- target: UR-0046
+  type: implements
+  stamp: sha256:ee7dcd0c0e417b895c8f8a1e48ab7c7398cc33d3bbc070bf2236bc50bdf411d9
+- target: UR-0037
+  type: implements
+  stamp: sha256:e0f8d104325a950c3ac9b96d33840991fd5f9163a36e84f9c11a0abef6c2ca22
+- target: SR-0305
+  type: refines
+  stamp: sha256:1d7bda83f373e8c6e0229c8fe2534e41f058be952a6f35f0f4697996a21d753d
+- target: SR-0230
+  type: relates
+  stamp: sha256:234566ea442fb618389c8f1b9164ede2416f5f58cd0cf943dddb695bb1fbe251
+- target: SR-0231
+  type: relates
+  stamp: sha256:5bd0dc78688345da1c65384cb115af45ec36cd09274bbf4a68d8adf0cab53994
+attrs:
+  priority: must
+  verification: test
+  origin: ai
