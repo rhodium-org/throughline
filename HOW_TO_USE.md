@@ -358,7 +358,8 @@ replaced by anyone — withdraw it and sign again.
 
 Every rule's severity is configurable per project under `[rules]`; `--strict`
 promotes every warning to an error — use it in CI. `--deep-strict` also requires
-every borrowed item you rely on, through any number of sources, to be ratified.
+every borrowed item you rely on, through any number of sources, to be ratified; see
+[`ADOPTING_SOURCES.md`](ADOPTING_SOURCES.md).
 
 #### Signed links
 

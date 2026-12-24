@@ -240,7 +240,8 @@ promotes every warning to an error for CI.
 that `--strict` does, and follows your links into those sources: every borrowed item
 you rely on, and everything it rests on, must be ratified. Many published sources are
 left unsigned on purpose, for a person qualified to judge them to sign in a copy of
-their own. Without it, a check says in one line how many such items it passed over.
+their own: [`ADOPTING_SOURCES.md`](https://github.com/rhodium-org/throughline/blob/main/ADOPTING_SOURCES.md)
+says how. Without it, a check says in one line how many such items it passed over.
 
 ---
 
